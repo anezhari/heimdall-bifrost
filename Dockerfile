@@ -3,7 +3,7 @@
 # ---------------------------------------------------------------------------
 # Stage 1 — build: install devDependencies and compile TypeScript to dist/.
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 
 # Install with a clean, reproducible tree (uses package-lock.json).
@@ -20,7 +20,7 @@ RUN npm run build
 # at runtime (the server uses only the Node standard library), so we ship a
 # tiny image with no node_modules.
 # ---------------------------------------------------------------------------
-FROM node:24-alpine AS runtime
+FROM node:25-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
