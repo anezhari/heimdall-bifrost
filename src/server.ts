@@ -21,6 +21,8 @@ import { verifySignature } from "./signature.ts";
 import { createVerdictStore, type VerdictStore } from "./store.ts";
 import type { PromptFrame, Verdict } from "./types.ts";
 import { makeReferenceId, sanitizeVerdict } from "./verdict.ts";
+import type { Metrics } from "./metrics.ts";
+import { createMetrics } from "./metrics.ts";
 
 type HeaderBag = Record<string, string | string[] | undefined>;
 
@@ -28,6 +30,7 @@ export interface Deps {
   config: Config;
   rules: RulesetManager;
   store: VerdictStore;
+  metrics?: Metrics;
   now?: () => number; // ms clock, injectable for tests
   genReferenceId?: (prefix: string | undefined) => string | undefined;
 }
@@ -186,14 +189,58 @@ function send(res: ServerResponse, status: number, payload: unknown): void {
   res.end(body);
 }
 
+function sendText(res: ServerResponse, status: number, contentType: string, text: string): void {
+  const body = Buffer.from(text, "utf8");
+  res.writeHead(status, { "Content-Type": contentType, "Content-Length": String(body.length) });
+  res.end(body);
+}
+
+/** Update metrics from a completed handler result plus its measured latency. */
+function record(metrics: Metrics, result: HandlerResult, durationMs: number): void {
+  metrics.observeDurationMs(durationMs);
+  if (result.verdict) {
+    metrics.incRequest(result.verdict.action); // "allow" | "deny"
+    metrics.incVerdict(result.verdict.action, result.matchedRuleId ?? null);
+  } else if (result.status === 401) {
+    metrics.incRequest("rejected");
+    const reason = result.error?.startsWith("signature ")
+      ? result.error.slice("signature ".length)
+      : "unknown";
+    metrics.incSignatureFailure(reason);
+  } else if (result.status === 413) {
+    metrics.incRequest("too_large");
+  } else {
+    metrics.incRequest("error");
+  }
+}
+
 export function createHttpServer(deps: Deps) {
   const { config } = deps;
-  return createServer((req, res) => {
-    const url = req.url ?? "/";
+  const metrics = deps.metrics ?? createMetrics();
 
-    // Liveness probe (not part of the Inference hooks protocol).
-    if (req.method === "GET" && (url === "/healthz" || url === "/health")) {
-      send(res, 200, { status: "ok", rules: deps.rules.raw().rules.length });
+  return createServer((req, res) => {
+    const url = (req.url ?? "/").split("?")[0];
+
+    if (req.method === "GET") {
+      // Liveness: the process is up. Readiness: a ruleset is loaded and we can
+      // serve verdicts. Neither endpoint is part of the Inference hooks protocol.
+      if (url === "/healthz" || url === "/health") {
+        send(res, 200, { status: "ok" });
+        return;
+      }
+      if (url === "/readyz") {
+        const ready = deps.rules.raw().rules !== undefined;
+        send(res, ready ? 200 : 503, {
+          status: ready ? "ready" : "not_ready",
+          rules: deps.rules.raw().rules.length,
+        });
+        return;
+      }
+      if (url === "/metrics") {
+        sendText(res, 200, "text/plain; version=0.0.4", metrics.render());
+        return;
+      }
+      send(res, 404, { error: "not found" });
       return;
     }
 
@@ -202,22 +249,24 @@ export function createHttpServer(deps: Deps) {
       return;
     }
 
+    const start = performance.now();
     readBody(req, config.maxBodyBytes)
       .then((body) => {
+        let result: HandlerResult;
         if (body === null) {
           log.warn("rejecting request: body exceeds max size", { maxBytes: config.maxBodyBytes });
-          if (!res.headersSent) send(res, 413, { error: "payload too large" });
-          return;
-        }
-        const result = evaluateRequest(body, req.headers, deps);
-        if (result.verdict) {
-          send(res, result.status, result.verdict);
+          result = { status: 413, error: "payload too large" };
         } else {
-          send(res, result.status, { error: result.error ?? "error" });
+          result = evaluateRequest(body, req.headers, deps);
         }
+        record(metrics, result, performance.now() - start);
+        if (res.headersSent) return;
+        if (result.verdict) send(res, result.status, result.verdict);
+        else send(res, result.status, { error: result.error ?? "error" });
       })
       .catch((e) => {
         log.error("unhandled error while handling request", { error: (e as Error).message });
+        record(metrics, { status: 500, error: "internal error" }, performance.now() - start);
         if (!res.headersSent) send(res, 500, { error: "internal error" });
       });
   });
@@ -255,6 +304,7 @@ export function makeDeps(config: Config, rules: RulesetManager, extra: Partial<D
     config,
     rules,
     store: extra.store ?? createVerdictStore(),
+    metrics: extra.metrics ?? createMetrics(),
     ...(extra.now ? { now: extra.now } : {}),
     ...(extra.genReferenceId ? { genReferenceId: extra.genReferenceId } : {}),
   };

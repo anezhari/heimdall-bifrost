@@ -1,0 +1,25 @@
+# Example Caddy reverse proxy for Heimdall Bifrost.
+#
+# Caddy obtains and renews a trusted TLS certificate automatically, terminates
+# TLS on :443, and forwards to the Heimdall Bifrost process on 127.0.0.1:8000.
+#
+# Replace dlp.example.com with your public hostname (its DNS must point here).
+
+dlp.example.com {
+	# Transcripts can be up to Anthropic's 10 MB ceiling.
+	request_body {
+		max_size 10MB
+	}
+
+	# Keep internal endpoints off the public surface.
+	@internal path /metrics /healthz /readyz
+	respond @internal 404
+
+	reverse_proxy 127.0.0.1:8000 {
+		# Allow verdicts to complete (>= your configured verdict timeout).
+		transport http {
+			read_timeout 15s
+			write_timeout 15s
+		}
+	}
+}

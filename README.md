@@ -165,17 +165,26 @@ A malformed ruleset is rejected with a precise error. On **hot reload**, a bad e
 
 ## Deploying for real
 
-1. **Host it on public HTTPS.** Anthropic requires a publicly routable `https://` URL on `:443` with a CA-valid cert and no redirects. Terminate TLS in a reverse proxy (nginx/Caddy/ALB) or a tunnel and forward to this server. Raise any upstream body limit to **10 MB** (nginx `client_max_body_size 10m;`).
+1. **Host it on public HTTPS.** Anthropic requires a publicly routable `https://` URL on `:443` with a CA-valid cert and no redirects. Terminate TLS in a reverse proxy (nginx/Caddy/ALB) or a tunnel and forward to this server. Raise any upstream body limit to **10 MB** (nginx `client_max_body_size 10m;`). Ready-to-adapt configs are in [`deploy/nginx.conf`](deploy/nginx.conf) and [`deploy/Caddyfile`](deploy/Caddyfile).
 2. **Allowlist Anthropic egress** `160.79.106.0/24` — but treat signature verification, not IP, as the trust boundary.
 3. **Configure the hook** in claude.ai (needs `organization:manage`): set the endpoint, generate the signing secret, and put it in `HEIMDALL_SIGNING_SECRET`. See [Configure Inference hooks](https://platform.claude.com/docs/en/manage-claude/inference-hooks-configuration).
 4. **Roll out safely.** Use Anthropic's shadow mode / rollout percentage / role exclusions to observe before enforcing. Keep verdicts fast — the round trip is added to every governed request.
+
+### Operational endpoints
+
+None of these are part of the Inference hooks protocol; keep them off the public surface (the sample proxy configs return 404 for them).
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /healthz` | Liveness — the process is up. |
+| `GET /readyz` | Readiness — a ruleset is loaded and verdicts can be served (`503` otherwise). |
+| `GET /metrics` | Prometheus metrics: request/verdict counters (by action and rule), signature-failure counters (by reason), and a verdict-latency histogram. |
 
 ### Operational notes baked in
 
 - **Idempotency:** retries reuse `webhook-id`; the verdict is cached and returned unchanged.
 - **Forward compatibility:** unknown block types/fields are skipped; an unrecognized top-level event `type` is **allowed** (never errored, so it can't trip the circuit breaker).
 - **Verdict hygiene:** `deny_reason` truncated to 500 chars; `reference_id` sanitized to `[A-Za-z0-9._:/-]`, max 50, carrying no content or PII.
-- **Health probe:** `GET /healthz` for your load balancer (not part of the hook protocol).
 
 ---
 
@@ -192,6 +201,7 @@ src/
   signature.ts        # Standard Webhooks HMAC verification (+ rotation)
   verdict.ts          # verdict sanitization / reference-id minting
   store.ts            # webhook-id idempotency cache
+  metrics.ts          # Prometheus metrics registry (/metrics)
   logger.ts           # structured JSON logs
   rules/
     loader.ts         # load, validate, hot-reload the ruleset
@@ -199,8 +209,9 @@ src/
     detectors.ts      # built-in content detectors
     extract.ts        # pull scannable text from a prompt frame
 test/                 # node:test suite (config, signature, detectors, extract,
-                      #   verdict, store, loader, engine, server e2e)
+                      #   verdict, store, metrics, loader, engine, server e2e)
 scripts/sign-request.ts   # dev client: sign a frame and POST it
+deploy/               # reverse-proxy examples (nginx.conf, Caddyfile)
 examples/sample-frame.json
 ```
 

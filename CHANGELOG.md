@@ -9,12 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Observability: `GET /metrics` (Prometheus) with request/verdict/signature-failure counters and a verdict-latency histogram; `GET /readyz` readiness probe alongside `GET /healthz`.
+- Reverse-proxy examples under `deploy/` (`nginx.conf`, `Caddyfile`).
+- Dependabot config for npm, GitHub Actions, and Docker.
+- CI: coverage run (`test:coverage`) on Node 24.
 - Project tooling: ESLint (flat config) + Prettier + EditorConfig, and `lint`/`format`/`test:coverage` npm scripts.
 - SPDX license headers across all source files.
 - Community health files: `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, and `CODEOWNERS`.
-- GitHub Actions CI (typecheck, build, test) on Node 22.x and 24.x.
+- GitHub Actions CI (typecheck, lint, format, build, test) on Node 22.x and 24.x.
 - Multi-stage `Dockerfile` (non-root, no runtime `node_modules`, fetch-based health check) and `.dockerignore`.
 - `SECURITY.md` disclosure policy.
+
+### Changed
+
+- `GET /healthz` now reports liveness only; the ruleset count moved to `GET /readyz`.
 
 ## [0.1.0] - 2026-08-05
 

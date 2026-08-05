@@ -47,3 +47,7 @@ jobs:
 
       - name: Test
         run: npm test
+
+      - name: Test with coverage
+        if: matrix.node-version == '24.x'
+        run: npm run test:coverage

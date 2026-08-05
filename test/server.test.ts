@@ -246,3 +246,51 @@ test("end-to-end over HTTP: allow, deny, health, and oversized body", async () =
     await server.close();
   }
 });
+
+function getText(port: number, path: string): Promise<{ status: number; text: string }> {
+  return new Promise((resolve, reject) => {
+    const req = request({ hostname: "127.0.0.1", port, path, method: "GET" }, (res) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () =>
+        resolve({ status: res.statusCode ?? 0, text: Buffer.concat(chunks).toString("utf8") }),
+      );
+    });
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+test("end-to-end: readiness and metrics endpoints reflect handled traffic", async () => {
+  const server = await startServer(deps(makeConfig()));
+  try {
+    const ready = await get(server.port, "/readyz");
+    assert.equal(ready.status, 200);
+    assert.equal(ready.json.status, "ready");
+    assert.equal(ready.json.rules, 1); // CC_RULES has one rule
+
+    // Drive one deny so the counters have something to show.
+    const frame = {
+      type: "prompt",
+      request_id: randomUUID(),
+      actor: {},
+      source: { application: "claude-ai" },
+      messages: [{ role: "user", content: [{ type: "text", text: "card 4242 4242 4242 4242" }] }],
+    };
+    const body = Buffer.from(JSON.stringify(frame));
+    const denyRes = await post(server.port, body, signed(body));
+    assert.equal(denyRes.json.action, "deny");
+
+    // And one signature rejection.
+    await post(server.port, Buffer.from("{}"), { "content-type": "application/json" });
+
+    const metrics = await getText(server.port, "/metrics");
+    assert.equal(metrics.status, 200);
+    assert.match(metrics.text, /heimdall_verdicts_total\{action="deny",rule="cc"\} 1/);
+    assert.match(metrics.text, /heimdall_requests_total\{result="deny"\} 1/);
+    assert.match(metrics.text, /heimdall_signature_failures_total\{reason="unsigned"\} 1/);
+    assert.match(metrics.text, /heimdall_request_duration_ms_count \d+/);
+  } finally {
+    await server.close();
+  }
+});
