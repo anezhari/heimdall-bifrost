@@ -1,5 +1,10 @@
 # Heimdall Bifrost
 
+[![CI](https://github.com/anezhari/heimdall-bifrost/actions/workflows/ci.yml/badge.svg)](https://github.com/anezhari/heimdall-bifrost/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.6-brightgreen.svg)](package.json)
+[![Runtime deps](https://img.shields.io/badge/runtime%20deps-0-success.svg)](package.json)
+
 > *Heimdall guards the Bifrost — the bridge to the realm of the gods. Nothing crosses without his watch.*
 
 **Heimdall Bifrost** is an [Anthropic Inference Hooks](https://platform.claude.com/docs/en/manage-claude/inference-hooks) **AI security server** for a **Claude Enterprise** organization. Anthropic sends every governed prompt to this server *before inference runs*; Heimdall evaluates the conversation transcript against a set of rules defined in a JSON file and returns an **allow** or **deny** verdict. A denied request never reaches the model.
@@ -65,6 +70,20 @@ npm start          # node dist/index.js
 npm test           # node --test, zero deps
 npm run typecheck  # tsc, whole project
 ```
+
+### Docker
+
+A multi-stage [`Dockerfile`](Dockerfile) builds a tiny runtime image (no `node_modules` — the server has no runtime deps) that runs as a non-root user with a built-in health check.
+
+```bash
+docker build -t heimdall-bifrost .
+docker run --rm -p 8000:8000 \
+  -e HEIMDALL_SIGNING_SECRET=whsec_yourSecret \
+  -v "$(pwd)/config/rules.json:/app/config/rules.json:ro" \
+  heimdall-bifrost
+```
+
+Mount your own ruleset read-only as shown; edits on the host are hot-reloaded inside the container.
 
 ---
 

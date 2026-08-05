@@ -1,0 +1,27 @@
+# Build artifacts and deps (reinstalled/rebuilt inside the image)
+node_modules
+dist
+
+# VCS / CI / editor
+.git
+.github
+.gitignore
+.gitattributes
+.editorconfig
+
+# Local env and logs (never bake secrets into an image)
+.env
+.env.local
+*.log
+
+# Tests, scripts, docs — not needed in the runtime image
+test
+scripts
+examples
+*.md
+!README.md
+
+# Misc
+coverage
+*.tsbuildinfo
+.DS_Store
