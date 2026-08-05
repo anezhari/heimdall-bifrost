@@ -51,3 +51,58 @@ jobs:
       - name: Test with coverage
         if: matrix.node-version == '24.x'
         run: npm run test:coverage
+
+  docker:
+    name: docker build + smoke test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build image
+        run: docker build -t heimdall-bifrost:ci .
+
+      - name: Generate a throwaway signing secret
+        run: echo "HEIMDALL_SIGNING_SECRET=whsec_$(openssl rand -base64 24)" >> "$GITHUB_ENV"
+
+      - name: Run container
+        run: |
+          docker run -d --name heimdall -p 8000:8000 \
+            -e HEIMDALL_SIGNING_SECRET \
+            heimdall-bifrost:ci
+
+      - name: Wait for readiness
+        run: |
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8000/readyz; then echo; echo "ready"; exit 0; fi
+            sleep 1
+          done
+          echo "server did not become ready" >&2
+          exit 1
+
+      - name: Set up Node (to sign requests)
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24.x"
+
+      - name: Smoke test — signed allow and deny verdicts
+        run: |
+          set -euo pipefail
+          echo "-- allow --"
+          out=$(node scripts/sign-request.ts --url http://127.0.0.1:8000 --file examples/sample-frame.json)
+          echo "$out"; echo "$out" | grep -q '"action": "allow"'
+
+          echo "-- deny (credit card) --"
+          echo '{"type":"prompt","request_id":"ci","actor":{"type":"user","id":"u","email_address":"a@b.com"},"source":{"application":"claude-ai"},"messages":[{"role":"user","content":[{"type":"text","text":"card 4242 4242 4242 4242"}]}]}' > /tmp/cc.json
+          out=$(node scripts/sign-request.ts --url http://127.0.0.1:8000 --file /tmp/cc.json)
+          echo "$out"; echo "$out" | grep -q '"action": "deny"'
+
+          echo "-- metrics --"
+          curl -sf http://127.0.0.1:8000/metrics | grep -q 'heimdall_verdicts_total'
+
+      - name: Container logs (on failure)
+        if: failure()
+        run: docker logs heimdall || true
+
+      - name: Teardown
+        if: always()
+        run: docker rm -f heimdall || true

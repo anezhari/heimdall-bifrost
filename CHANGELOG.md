@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-_Nothing yet._
+### Added
+
+- CI: a `docker` job that builds the image and smoke-tests the running container (signed allow + deny verdicts and `/metrics`), so base-image bumps are covered.
 
 ## [0.1.0] - 2026-08-06
 
