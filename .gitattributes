@@ -1,0 +1,8 @@
+# Normalize all text files to LF in the repository.
+* text=auto eol=lf
+
+# Explicit binaries (none today, but keep the door shut).
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary

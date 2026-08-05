@@ -1,0 +1,174 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://heimdall-bifrost/rules.schema.json",
+  "title": "Heimdall Bifrost ruleset",
+  "description": "Rules that decide whether a governed Anthropic prompt is allowed or denied.",
+  "type": "object",
+  "required": ["rules"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "integer", "enum": [1] },
+    "defaultAction": {
+      "description": "Verdict when no rule fires.",
+      "type": "string",
+      "enum": ["allow", "deny"],
+      "default": "allow"
+    },
+    "defaultDenyReason": {
+      "description": "User-facing reason used for a deny rule that omits its own denyReason.",
+      "type": "string",
+      "maxLength": 500
+    },
+    "scan": {
+      "description": "Which parts of the transcript are scanned by default. Rules may narrow this via their own `when.roles`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "roles": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["user", "assistant"] },
+          "default": ["user", "assistant"]
+        },
+        "includeText": { "type": "boolean", "default": true },
+        "includeToolUse": { "type": "boolean", "default": true },
+        "includeToolResults": { "type": "boolean", "default": true },
+        "includeAttachments": { "type": "boolean", "default": true }
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/rule" }
+    }
+  },
+  "definitions": {
+    "rule": {
+      "type": "object",
+      "required": ["id", "action"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique, stable identifier for the rule.",
+          "minLength": 1
+        },
+        "description": { "type": "string" },
+        "enabled": { "type": "boolean", "default": true },
+        "action": { "type": "string", "enum": ["allow", "deny"] },
+        "denyReason": {
+          "type": "string",
+          "description": "User-facing message shown when this deny rule fires. Truncated to 500 chars.",
+          "maxLength": 500
+        },
+        "referenceIdPrefix": {
+          "type": "string",
+          "description": "Prefix for the opaque reference_id recorded in the Activity Feed. [A-Za-z0-9._:/-] only.",
+          "pattern": "^[A-Za-z0-9._:/-]*$",
+          "maxLength": 32
+        },
+        "when": {
+          "description": "Gating filters. All specified filters must match for the rule to be considered.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "applications": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Match source.application, e.g. claude-ai, claude-code."
+            },
+            "models": {
+              "type": "array",
+              "items": { "type": "string" },
+              "description": "Match model id. A trailing * is a prefix wildcard (e.g. claude-opus-*)."
+            },
+            "actorEmails": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "actorEmailDomains": {
+              "type": "array",
+              "items": { "type": "string" }
+            },
+            "roles": {
+              "type": "array",
+              "items": { "type": "string", "enum": ["user", "assistant"] },
+              "description": "Restrict which message roles this rule scans."
+            }
+          }
+        },
+        "match": {
+          "description": "Content patterns. Omit to match on `when` alone (e.g. an actor-based allow).",
+          "type": "object",
+          "required": ["patterns"],
+          "additionalProperties": false,
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["any", "all"],
+              "default": "any",
+              "description": "any = OR across patterns; all = AND."
+            },
+            "patterns": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/definitions/pattern" }
+            }
+          }
+        }
+      }
+    },
+    "pattern": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "values"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "keyword" },
+            "values": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string", "minLength": 1 }
+            },
+            "caseSensitive": { "type": "boolean", "default": false },
+            "wholeWord": { "type": "boolean", "default": false }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "pattern"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "regex" },
+            "pattern": { "type": "string", "minLength": 1 },
+            "flags": {
+              "type": "string",
+              "pattern": "^[gimsuy]*$",
+              "default": "i"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "detector"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "const": "builtin" },
+            "detector": {
+              "type": "string",
+              "enum": [
+                "credit_card",
+                "us_ssn",
+                "aws_access_key",
+                "private_key_block",
+                "generic_api_key",
+                "email_address",
+                "ipv4"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

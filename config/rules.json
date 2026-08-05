@@ -1,0 +1,98 @@
+{
+  "$schema": "./rules.schema.json",
+  "version": 1,
+  "defaultAction": "allow",
+  "defaultDenyReason": "This request was blocked by your organization's data policy.",
+  "scan": {
+    "roles": ["user", "assistant"],
+    "includeText": true,
+    "includeToolUse": true,
+    "includeToolResults": true,
+    "includeAttachments": true
+  },
+  "rules": [
+    {
+      "id": "allow-security-team",
+      "description": "Security team is exempt from content rules (evaluated first, wins outright).",
+      "action": "allow",
+      "enabled": false,
+      "when": {
+        "actorEmailDomains": ["security.example.com"]
+      }
+    },
+    {
+      "id": "deny-credit-card",
+      "description": "Block prompts containing payment card numbers (Luhn-validated).",
+      "action": "deny",
+      "denyReason": "This prompt appears to contain payment card data, which your organization's policy does not allow. Remove card numbers and try again.",
+      "referenceIdPrefix": "pci",
+      "match": {
+        "mode": "any",
+        "patterns": [{ "type": "builtin", "detector": "credit_card" }]
+      }
+    },
+    {
+      "id": "deny-us-ssn",
+      "description": "Block prompts containing US Social Security Numbers.",
+      "action": "deny",
+      "denyReason": "This prompt appears to contain a US Social Security Number. Remove personal identifiers and try again.",
+      "referenceIdPrefix": "pii-ssn",
+      "match": {
+        "patterns": [{ "type": "builtin", "detector": "us_ssn" }]
+      }
+    },
+    {
+      "id": "deny-secrets-and-keys",
+      "description": "Block prompts leaking credentials: AWS keys, private key blocks, generic API tokens.",
+      "action": "deny",
+      "denyReason": "This prompt appears to contain a secret or credential (an API key or private key). Never share secrets with Claude — rotate the exposed credential and remove it.",
+      "referenceIdPrefix": "secret",
+      "match": {
+        "mode": "any",
+        "patterns": [
+          { "type": "builtin", "detector": "aws_access_key" },
+          { "type": "builtin", "detector": "private_key_block" },
+          { "type": "builtin", "detector": "generic_api_key" }
+        ]
+      }
+    },
+    {
+      "id": "deny-confidential-projects",
+      "description": "Block discussion of named confidential projects.",
+      "action": "deny",
+      "denyReason": "This topic is restricted by your organization's confidentiality policy.",
+      "referenceIdPrefix": "confidential",
+      "when": {
+        "roles": ["user"]
+      },
+      "match": {
+        "mode": "any",
+        "patterns": [
+          {
+            "type": "keyword",
+            "values": ["Project Ragnarok", "Project Yggdrasil"],
+            "caseSensitive": false,
+            "wholeWord": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "deny-internal-hostnames",
+      "description": "Example regex rule: block internal .corp hostnames from leaving the org.",
+      "action": "deny",
+      "denyReason": "This prompt references internal infrastructure hostnames. Remove internal hostnames before sending.",
+      "referenceIdPrefix": "infra",
+      "enabled": false,
+      "match": {
+        "patterns": [
+          {
+            "type": "regex",
+            "pattern": "\\b[a-z0-9-]+\\.corp\\.example\\.com\\b",
+            "flags": "i"
+          }
+        ]
+      }
+    }
+  ]
+}

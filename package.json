@@ -1,0 +1,37 @@
+{
+  "name": "heimdall-bifrost",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Heimdall Bifrost — an Anthropic Inference Hooks AI security server. Guards the Bifrost bridge to Claude: verifies each governed prompt against a JSON ruleset and returns an allow/deny verdict.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.6.0"
+  },
+  "bin": {
+    "heimdall-bifrost": "dist/index.js"
+  },
+  "scripts": {
+    "start": "node dist/index.js",
+    "dev": "node --watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "sign": "node scripts/sign-request.ts"
+  },
+  "keywords": [
+    "anthropic",
+    "claude",
+    "inference-hooks",
+    "dlp",
+    "security",
+    "guardrails",
+    "webhook"
+  ],
+  "author": "Anis Nezhari",
+  "license": "Apache-2.0",
+  "dependencies": {},
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.2"
+  }
+}
