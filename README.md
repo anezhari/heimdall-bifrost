@@ -62,7 +62,7 @@ npm start          # node dist/index.js
 ### Tests / typecheck
 
 ```bash
-npm test           # node --test, 31 tests, zero deps
+npm test           # node --test, zero deps
 npm run typecheck  # tsc, whole project
 ```
 
@@ -179,7 +179,8 @@ src/
     engine.ts         # compile + evaluate rules -> decision
     detectors.ts      # built-in content detectors
     extract.ts        # pull scannable text from a prompt frame
-test/                 # node:test suite (signature, detectors, engine, server e2e)
+test/                 # node:test suite (config, signature, detectors, extract,
+                      #   verdict, store, loader, engine, server e2e)
 scripts/sign-request.ts   # dev client: sign a frame and POST it
 examples/sample-frame.json
 ```
