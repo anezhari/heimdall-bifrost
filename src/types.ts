@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Wire types for the Anthropic Inference Hooks protocol and the Heimdall
  * Bifrost ruleset. Field names mirror the "prompt frame" and verdict schemas
@@ -49,11 +50,7 @@ export interface UnknownBlock {
 }
 
 export type ContentBlock =
-  | TextBlock
-  | ToolUseBlock
-  | ToolResultBlock
-  | AttachmentBlock
-  | UnknownBlock;
+  TextBlock | ToolUseBlock | ToolResultBlock | AttachmentBlock | UnknownBlock;
 
 export interface Message {
   role: Role | string;

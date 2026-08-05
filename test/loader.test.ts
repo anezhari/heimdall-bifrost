@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
@@ -28,7 +29,13 @@ test("validateRuleset normalizes a full rule", () => {
         denyReason: "no",
         referenceIdPrefix: "pci",
         when: { applications: ["claude-code"], models: ["claude-opus-*"], roles: ["user"] },
-        match: { mode: "all", patterns: [{ type: "keyword", values: ["x"] }, { type: "builtin", detector: "us_ssn" }] },
+        match: {
+          mode: "all",
+          patterns: [
+            { type: "keyword", values: ["x"] },
+            { type: "builtin", detector: "us_ssn" },
+          ],
+        },
       },
     ],
   });
@@ -50,10 +57,27 @@ test("validateRuleset rejects structurally invalid rulesets", () => {
     { rules: [{ id: "a", action: "deny", referenceIdPrefix: "bad space" }] },
     { rules: [{ id: "a", action: "deny", when: { roles: ["system"] } }] },
     { rules: [{ id: "a", action: "deny", match: { patterns: [] } }] },
-    { rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "keyword", values: [] }] } }] },
-    { rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "builtin", detector: "no_such" }] } }] },
-    { rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "regex", pattern: "(" }] } }] },
-    { rules: [{ id: "dup", action: "allow" }, { id: "dup", action: "deny" }] },
+    {
+      rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "keyword", values: [] }] } }],
+    },
+    {
+      rules: [
+        {
+          id: "a",
+          action: "deny",
+          match: { patterns: [{ type: "builtin", detector: "no_such" }] },
+        },
+      ],
+    },
+    {
+      rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "regex", pattern: "(" }] } }],
+    },
+    {
+      rules: [
+        { id: "dup", action: "allow" },
+        { id: "dup", action: "deny" },
+      ],
+    },
     { scan: { roles: ["nobody"] }, rules: [] },
   ];
   for (const input of bad) {
@@ -65,13 +89,28 @@ test("createRulesetManager loads, reloads on demand, and keeps last-good on a ba
   const dir = mkdtempSync(join(tmpdir(), "heimdall-rules-"));
   const path = join(dir, "rules.json");
   try {
-    writeFileSync(path, JSON.stringify({ rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "keyword", values: ["x"] }] } }] }));
+    writeFileSync(
+      path,
+      JSON.stringify({
+        rules: [
+          { id: "a", action: "deny", match: { patterns: [{ type: "keyword", values: ["x"] }] } },
+        ],
+      }),
+    );
     const mgr = createRulesetManager(path);
     assert.equal(mgr.raw().rules.length, 1);
     assert.equal(mgr.current().rules.length, 1);
 
     // A valid edit is picked up by an explicit reload().
-    writeFileSync(path, JSON.stringify({ rules: [{ id: "a", action: "deny" }, { id: "b", action: "allow" }] }));
+    writeFileSync(
+      path,
+      JSON.stringify({
+        rules: [
+          { id: "a", action: "deny" },
+          { id: "b", action: "allow" },
+        ],
+      }),
+    );
     mgr.reload();
     assert.equal(mgr.raw().rules.length, 2);
 

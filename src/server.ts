@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * The HTTPS-facing (behind TLS termination) request path.
  *
@@ -117,7 +118,10 @@ export function evaluateRequest(body: Buffer, headers: HeaderBag, deps: Deps): H
   //    Allow it (an error status would be a webhook failure and could trip the
   //    circuit breaker); only the "prompt" event is evaluated by rules today.
   if (frame.type !== "prompt") {
-    log.info("unrecognized event type; allowing", { type: String(frame.type), request_id: webhookId ?? null });
+    log.info("unrecognized event type; allowing", {
+      type: String(frame.type),
+      request_id: webhookId ?? null,
+    });
     const verdict: Verdict = { action: "allow" };
     if (webhookId) deps.store.set(webhookId, verdict);
     return { status: 200, verdict, matchedRuleId: null };

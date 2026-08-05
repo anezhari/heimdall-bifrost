@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Dev tool: sign a prompt frame the way Anthropic would and POST it to a
  * running Heimdall Bifrost, then print the verdict. Never used on the request
@@ -39,7 +40,9 @@ const headers: Record<string, string> = {
 
 if (!unsigned) {
   if (!secret) {
-    console.error("No signing secret. Set HEIMDALL_SIGNING_SECRET or pass --secret, or use --unsigned.");
+    console.error(
+      "No signing secret. Set HEIMDALL_SIGNING_SECRET or pass --secret, or use --unsigned.",
+    );
     process.exit(2);
   }
   Object.assign(headers, signBody(secret, messageId, timestamp, body));

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Load, validate, normalize, and hot-reload the ruleset JSON.
  *
@@ -10,14 +11,7 @@
 import { watch, readFileSync } from "node:fs";
 import { compileRuleset, type CompiledRuleset } from "./engine.ts";
 import { log } from "../logger.ts";
-import type {
-  BuiltinDetector,
-  Pattern,
-  Role,
-  Rule,
-  Ruleset,
-  ScanConfig,
-} from "../types.ts";
+import type { BuiltinDetector, Pattern, Role, Rule, Ruleset, ScanConfig } from "../types.ts";
 
 class RulesetError extends Error {}
 
@@ -102,7 +96,10 @@ function validateRule(raw: unknown, ctx: string): Rule {
     throw new RulesetError(`${ctx}.denyReason must be a string`);
   }
   if (raw.referenceIdPrefix !== undefined) {
-    if (typeof raw.referenceIdPrefix !== "string" || !/^[A-Za-z0-9._:/-]*$/.test(raw.referenceIdPrefix)) {
+    if (
+      typeof raw.referenceIdPrefix !== "string" ||
+      !/^[A-Za-z0-9._:/-]*$/.test(raw.referenceIdPrefix)
+    ) {
       throw new RulesetError(`${ctx}.referenceIdPrefix may only contain [A-Za-z0-9._:/-]`);
     }
   }
@@ -113,9 +110,7 @@ function validateRule(raw: unknown, ctx: string): Rule {
     ...(raw.description !== undefined ? { description: String(raw.description) } : {}),
     ...(raw.enabled !== undefined ? { enabled: raw.enabled } : {}),
     ...(raw.denyReason !== undefined ? { denyReason: raw.denyReason } : {}),
-    ...(raw.referenceIdPrefix !== undefined
-      ? { referenceIdPrefix: raw.referenceIdPrefix }
-      : {}),
+    ...(raw.referenceIdPrefix !== undefined ? { referenceIdPrefix: raw.referenceIdPrefix } : {}),
   };
 
   if (raw.when !== undefined) {
@@ -135,7 +130,8 @@ function validateRule(raw: unknown, ctx: string): Rule {
     if (raw.when.roles !== undefined) {
       const roles = asStringArray(raw.when.roles, `${ctx}.when.roles`);
       for (const r of roles) {
-        if (!VALID_ROLES.has(r)) throw new RulesetError(`${ctx}.when.roles has invalid role "${r}"`);
+        if (!VALID_ROLES.has(r))
+          throw new RulesetError(`${ctx}.when.roles has invalid role "${r}"`);
       }
       when.roles = roles as Role[];
     }
@@ -153,9 +149,7 @@ function validateRule(raw: unknown, ctx: string): Rule {
     }
     rule.match = {
       mode,
-      patterns: raw.match.patterns.map((p, i) =>
-        validatePattern(p, `${ctx}.match.patterns[${i}]`),
-      ),
+      patterns: raw.match.patterns.map((p, i) => validatePattern(p, `${ctx}.match.patterns[${i}]`)),
     };
   }
 
@@ -181,7 +175,12 @@ function validateScan(raw: unknown): ScanConfig {
     }
     scan.roles = roles as Role[];
   }
-  for (const key of ["includeText", "includeToolUse", "includeToolResults", "includeAttachments"] as const) {
+  for (const key of [
+    "includeText",
+    "includeToolUse",
+    "includeToolResults",
+    "includeAttachments",
+  ] as const) {
     if (raw[key] !== undefined) {
       if (typeof raw[key] !== "boolean") throw new RulesetError(`scan.${key} must be a boolean`);
       scan[key] = raw[key] as boolean;
@@ -255,7 +254,11 @@ export interface RulesetManager {
 export function createRulesetManager(path: string): RulesetManager {
   let ruleset = parseFile(path); // throws on first-load failure
   let compiled = compileRuleset(ruleset);
-  log.info("ruleset loaded", { path, rules: ruleset.rules.length, defaultAction: ruleset.defaultAction });
+  log.info("ruleset loaded", {
+    path,
+    rules: ruleset.rules.length,
+    defaultAction: ruleset.defaultAction,
+  });
 
   const reload = () => {
     try {

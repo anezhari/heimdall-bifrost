@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Build and sanitize the outbound verdict so it always satisfies the wire
  * contract, no matter what a rule author put in the ruleset:
@@ -15,7 +16,9 @@ const REFERENCE_ID_ALLOWED = /[^A-Za-z0-9._:/-]/g;
 
 /** A short, url-safe-ish opaque token for a reference id. */
 function token(bytes = 6): string {
-  return randomBytes(bytes).toString("base64url").replace(/[^A-Za-z0-9]/g, "");
+  return randomBytes(bytes)
+    .toString("base64url")
+    .replace(/[^A-Za-z0-9]/g, "");
 }
 
 /**

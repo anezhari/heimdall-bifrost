@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Environment-driven configuration. Loads a local `.env` if present (via the
  * built-in Node loader — no dotenv dependency), then reads process.env.
@@ -61,10 +62,7 @@ export function loadConfig(envFile = ".env"): Config {
   return {
     port: int(env.PORT, 8000),
     host: nonEmpty(env.HOST) ?? "0.0.0.0",
-    rulesFile: resolve(
-      process.cwd(),
-      nonEmpty(env.HEIMDALL_RULES_FILE) ?? "./config/rules.json",
-    ),
+    rulesFile: resolve(process.cwd(), nonEmpty(env.HEIMDALL_RULES_FILE) ?? "./config/rules.json"),
     signingSecret: nonEmpty(env.HEIMDALL_SIGNING_SECRET),
     signingSecretPrevious: nonEmpty(env.HEIMDALL_SIGNING_SECRET_PREVIOUS),
     allowUnsigned: bool(env.HEIMDALL_ALLOW_UNSIGNED, false),

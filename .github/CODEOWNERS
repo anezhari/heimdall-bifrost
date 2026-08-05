@@ -1,0 +1,7 @@
+# Default owner for everything in this repo.
+* @anezhari
+
+# Security-critical paths — always request the owner's review.
+/src/signature.ts @anezhari
+/src/rules/ @anezhari
+/SECURITY.md @anezhari

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Standard Webhooks signature verification for Inference hooks.
  * https://www.standardwebhooks.com/
@@ -15,11 +16,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export type SignatureReason =
-  | "ok"
-  | "unsigned"
-  | "bad_timestamp"
-  | "no_secret_configured"
-  | "no_match";
+  "ok" | "unsigned" | "bad_timestamp" | "no_secret_configured" | "no_match";
 
 export interface SignatureResult {
   ok: boolean;

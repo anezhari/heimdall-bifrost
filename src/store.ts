@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * In-memory idempotency cache keyed on `webhook-id`. Anthropic retries a failed
  * connection attempt once with the SAME webhook-id, so returning the cached

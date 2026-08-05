@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * The decision engine. A ruleset is compiled once (regexes built, keyword
  * matchers lowercased) and then evaluated against each prompt frame.
@@ -9,14 +10,7 @@
 
 import { DETECTORS } from "./detectors.ts";
 import { extractSegments, type Segment } from "./extract.ts";
-import type {
-  Decision,
-  PromptFrame,
-  Role,
-  Rule,
-  Ruleset,
-  Pattern,
-} from "../types.ts";
+import type { Decision, PromptFrame, Role, Rule, Ruleset, Pattern } from "../types.ts";
 
 interface CompiledPattern {
   label: string;

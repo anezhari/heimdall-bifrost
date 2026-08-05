@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Turn a prompt frame into a flat list of scannable text segments, honoring the
  * ruleset's `scan` config. Segments keep their originating role so a rule can
@@ -7,13 +8,7 @@
  * forward-compatible block still gets scanned rather than silently ignored.
  */
 
-import type {
-  ContentBlock,
-  Message,
-  PromptFrame,
-  Role,
-  ScanConfig,
-} from "../types.ts";
+import type { ContentBlock, Message, PromptFrame, Role, ScanConfig } from "../types.ts";
 
 export interface Segment {
   role: Role | string;

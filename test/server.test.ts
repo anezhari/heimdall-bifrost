@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
@@ -8,11 +9,7 @@ import { validateRuleset, type RulesetManager } from "../src/rules/loader.ts";
 import type { Ruleset } from "../src/types.ts";
 import { createVerdictStore } from "../src/store.ts";
 import { signBody } from "../src/signature.ts";
-import {
-  evaluateRequest,
-  startServer,
-  type Deps,
-} from "../src/server.ts";
+import { evaluateRequest, startServer, type Deps } from "../src/server.ts";
 
 const SECRET = "whsec_" + randomBytes(24).toString("base64");
 const NOW_MS = 1_700_000_000_000;
@@ -78,7 +75,13 @@ test("rejects an unsigned request with 401 when allowUnsigned is false", () => {
 });
 
 test("accepts an unsigned request in bootstrap mode and evaluates it", () => {
-  const frame = { type: "prompt", request_id: "req_boot", actor: {}, source: { application: "config-test" }, messages: [] };
+  const frame = {
+    type: "prompt",
+    request_id: "req_boot",
+    actor: {},
+    source: { application: "config-test" },
+    messages: [],
+  };
   const body = Buffer.from(JSON.stringify(frame));
   const res = evaluateRequest(body, {}, deps(makeConfig({ allowUnsigned: true })));
   assert.equal(res.status, 200);
@@ -107,7 +110,13 @@ test("a retry with the same webhook-id returns the cached verdict", () => {
   // but swap in a deny-everything ruleset for the second call via a shared
   // store: the cached ALLOW must win over what fresh evaluation would produce.
   const store = createVerdictStore();
-  const frame = { type: "prompt", request_id: "req_dupe", actor: {}, source: { application: "claude-ai" }, messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }] };
+  const frame = {
+    type: "prompt",
+    request_id: "req_dupe",
+    actor: {},
+    source: { application: "claude-ai" },
+    messages: [{ role: "user", content: [{ type: "text", text: "hi" }] }],
+  };
   const body = Buffer.from(JSON.stringify(frame));
   const headers = signed(body, "req_dupe");
 
@@ -116,7 +125,11 @@ test("a retry with the same webhook-id returns the cached verdict", () => {
   assert.equal(first.status, 200);
   assert.equal(first.verdict?.action, "allow");
 
-  const denyAll = deps(makeConfig(), { defaultAction: "deny", defaultDenyReason: "x", rules: [] }, { store });
+  const denyAll = deps(
+    makeConfig(),
+    { defaultAction: "deny", defaultDenyReason: "x", rules: [] },
+    { store },
+  );
   const retry = evaluateRequest(body, headers, denyAll);
   assert.equal(retry.status, 200);
   assert.equal(retry.verdict?.action, "allow"); // from cache, not re-evaluated
@@ -138,17 +151,31 @@ test("a bad timestamp is rejected with 401", () => {
 
 // --- Real HTTP round trip -------------------------------------------------
 
-function post(port: number, body: Buffer, headers: Record<string, string>): Promise<{ status: number; json: any }> {
+function post(
+  port: number,
+  body: Buffer,
+  headers: Record<string, string>,
+): Promise<{ status: number; json: any }> {
   return new Promise((resolve, reject) => {
     const req = request(
-      { hostname: "127.0.0.1", port, path: "/", method: "POST", headers: { "Content-Length": String(body.length), ...headers } },
+      {
+        hostname: "127.0.0.1",
+        port,
+        path: "/",
+        method: "POST",
+        headers: { "Content-Length": String(body.length), ...headers },
+      },
       (res) => {
         const chunks: Buffer[] = [];
         res.on("data", (c) => chunks.push(c));
         res.on("end", () => {
           const text = Buffer.concat(chunks).toString("utf8");
           let json: any = null;
-          try { json = JSON.parse(text); } catch { /* leave null */ }
+          try {
+            json = JSON.parse(text);
+          } catch {
+            /* leave null */
+          }
           resolve({ status: res.statusCode ?? 0, json });
         });
       },
@@ -166,7 +193,11 @@ function get(port: number, path: string): Promise<{ status: number; json: any }>
       res.on("data", (c) => chunks.push(c));
       res.on("end", () => {
         let json: any = null;
-        try { json = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { /* */ }
+        try {
+          json = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        } catch {
+          /* */
+        }
         resolve({ status: res.statusCode ?? 0, json });
       });
     });
@@ -184,14 +215,24 @@ test("end-to-end over HTTP: allow, deny, health, and oversized body", async () =
     assert.equal(health.json.status, "ok");
 
     // allow
-    const okFrame = { type: "prompt", request_id: randomUUID(), actor: {}, source: { application: "claude-ai" }, messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }] };
+    const okFrame = {
+      type: "prompt",
+      request_id: randomUUID(),
+      actor: {},
+      source: { application: "claude-ai" },
+      messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],
+    };
     const okBody = Buffer.from(JSON.stringify(okFrame));
     const okRes = await post(server.port, okBody, signed(okBody));
     assert.equal(okRes.status, 200);
     assert.equal(okRes.json.action, "allow");
 
     // deny
-    const denyFrame = { ...okFrame, request_id: randomUUID(), messages: [{ role: "user", content: [{ type: "text", text: "card 4242 4242 4242 4242" }] }] };
+    const denyFrame = {
+      ...okFrame,
+      request_id: randomUUID(),
+      messages: [{ role: "user", content: [{ type: "text", text: "card 4242 4242 4242 4242" }] }],
+    };
     const denyBody = Buffer.from(JSON.stringify(denyFrame));
     const denyRes = await post(server.port, denyBody, signed(denyBody));
     assert.equal(denyRes.status, 200);

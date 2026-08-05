@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 /**
  * Built-in content detectors. Each takes a haystack string and returns the
  * first matched substring (for redacted evidence logging) or null.

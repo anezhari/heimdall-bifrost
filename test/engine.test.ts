@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: Apache-2.0
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { validateRuleset } from "../src/rules/loader.ts";
@@ -93,8 +94,28 @@ test("when.applications gates a rule", () => {
     ],
   });
   const text = "the secret plan";
-  assert.equal(evaluate(c, frame({ source: { application: "claude-ai" }, messages: [{ role: "user", content: [{ type: "text", text }] }] }), detOnly).verdict.action, "allow");
-  assert.equal(evaluate(c, frame({ source: { application: "claude-code" }, messages: [{ role: "user", content: [{ type: "text", text }] }] }), detOnly).verdict.action, "deny");
+  assert.equal(
+    evaluate(
+      c,
+      frame({
+        source: { application: "claude-ai" },
+        messages: [{ role: "user", content: [{ type: "text", text }] }],
+      }),
+      detOnly,
+    ).verdict.action,
+    "allow",
+  );
+  assert.equal(
+    evaluate(
+      c,
+      frame({
+        source: { application: "claude-code" },
+        messages: [{ role: "user", content: [{ type: "text", text }] }],
+      }),
+      detOnly,
+    ).verdict.action,
+    "deny",
+  );
 });
 
 test("model wildcard in when.models", () => {
@@ -108,7 +129,8 @@ test("model wildcard in when.models", () => {
       },
     ],
   });
-  const mk = (model: string) => frame({ model, messages: [{ role: "user", content: [{ type: "text", text: "x" }] }] });
+  const mk = (model: string) =>
+    frame({ model, messages: [{ role: "user", content: [{ type: "text", text: "x" }] }] });
   assert.equal(evaluate(c, mk("claude-opus-4-8"), detOnly).verdict.action, "deny");
   assert.equal(evaluate(c, mk("claude-sonnet-4-5"), detOnly).verdict.action, "allow");
 });
@@ -129,8 +151,12 @@ test("match mode 'all' requires every pattern to hit", () => {
       },
     ],
   });
-  const only = frame({ messages: [{ role: "user", content: [{ type: "text", text: "alpha only" }] }] });
-  const both = frame({ messages: [{ role: "user", content: [{ type: "text", text: "alpha and omega" }] }] });
+  const only = frame({
+    messages: [{ role: "user", content: [{ type: "text", text: "alpha only" }] }],
+  });
+  const both = frame({
+    messages: [{ role: "user", content: [{ type: "text", text: "alpha and omega" }] }],
+  });
   assert.equal(evaluate(c, only, detOnly).verdict.action, "allow");
   assert.equal(evaluate(c, both, detOnly).verdict.action, "deny");
 });
@@ -166,8 +192,22 @@ test("keyword wholeWord avoids substring false positives", () => {
       },
     ],
   });
-  assert.equal(evaluate(c, frame({ messages: [{ role: "user", content: [{ type: "text", text: "concatenate" }] }] }), detOnly).verdict.action, "allow");
-  assert.equal(evaluate(c, frame({ messages: [{ role: "user", content: [{ type: "text", text: "my cat" }] }] }), detOnly).verdict.action, "deny");
+  assert.equal(
+    evaluate(
+      c,
+      frame({ messages: [{ role: "user", content: [{ type: "text", text: "concatenate" }] }] }),
+      detOnly,
+    ).verdict.action,
+    "allow",
+  );
+  assert.equal(
+    evaluate(
+      c,
+      frame({ messages: [{ role: "user", content: [{ type: "text", text: "my cat" }] }] }),
+      detOnly,
+    ).verdict.action,
+    "deny",
+  );
 });
 
 test("attachment text is scanned, and disabled rules are skipped", () => {
@@ -192,7 +232,13 @@ test("attachment text is scanned, and disabled rules are skipped", () => {
         role: "user",
         content: [
           { type: "text", text: "hello" },
-          { type: "attachment", file_name: "r.pdf", media_type: "application/pdf", size_bytes: 1, text: "Q2 revenue grew 14%" },
+          {
+            type: "attachment",
+            file_name: "r.pdf",
+            media_type: "application/pdf",
+            size_bytes: 1,
+            text: "Q2 revenue grew 14%",
+          },
         ],
       },
     ],
@@ -203,7 +249,11 @@ test("attachment text is scanned, and disabled rules are skipped", () => {
 });
 
 test("validateRuleset rejects a bad regex and duplicate ids", () => {
-  assert.throws(() => validateRuleset({ rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "regex", pattern: "(" }] } }] }));
+  assert.throws(() =>
+    validateRuleset({
+      rules: [{ id: "a", action: "deny", match: { patterns: [{ type: "regex", pattern: "(" }] } }],
+    }),
+  );
   assert.throws(() =>
     validateRuleset({
       rules: [
